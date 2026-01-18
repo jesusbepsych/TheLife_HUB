@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Library Test v3</title>
+  <!-- Same CDN setup as index.html -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/recharts@2.10.3/umd/Recharts.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide-react@0.294.0/dist/umd/lucide-react.min.js"></script>
+  <style>
+    body { font-family: system-ui; padding: 20px; background: #1a1625; color: white; }
+    .ok { color: #4ade80; }
+    .fail { color: #f87171; }
+    #results { font-size: 18px; line-height: 2; }
+    .info { color: #60a5fa; font-size: 14px; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <h1>📊 Library Test v3</h1>
+  <p class="info">Using: unpkg for React, jsdelivr for Recharts/lucide</p>
+  <div id="results">Testing...</div>
+  <script>
+    window.onload = function() {
+      var results = [];
+      results.push('React: ' + (typeof React !== 'undefined' ? '<span class="ok">✓ Loaded</span>' : '<span class="fail">✗ FAILED</span>'));
+      results.push('ReactDOM: ' + (typeof ReactDOM !== 'undefined' ? '<span class="ok">✓ Loaded</span>' : '<span class="fail">✗ FAILED</span>'));
+      results.push('Recharts: ' + (typeof Recharts !== 'undefined' ? '<span class="ok">✓ Loaded</span>' : '<span class="fail">✗ FAILED</span>'));
+      results.push('lucide-react: ' + (typeof lucideReact !== 'undefined' ? '<span class="ok">✓ Loaded</span>' : '<span class="fail">✗ FAILED</span>'));
+      
+      var allLoaded = typeof React !== 'undefined' && typeof ReactDOM !== 'undefined' && 
+                      typeof Recharts !== 'undefined' && typeof lucideReact !== 'undefined';
+      
+      if (allLoaded) {
+        results.push('<br><span class="ok" style="font-size:24px">✓ ALL LIBRARIES LOADED - App should work!</span>');
+      } else {
+        results.push('<br><span class="fail">Some libraries failed. App will use fallback stubs.</span>');
+      }
+      
+      document.getElementById('results').innerHTML = results.join('<br>');
+    };
+  </script>
+</body>
+</html>

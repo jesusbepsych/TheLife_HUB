@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#1A1625">
+  <title>Money Buddy</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  
+  <!-- React from unpkg (these work) -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  
+  <!-- Try multiple CDNs for Recharts -->
+  <script src="https://cdn.jsdelivr.net/npm/recharts@2.10.3/umd/Recharts.js"></script>
+  
+  <!-- Try multiple CDNs for lucide-react -->
+  <script src="https://cdn.jsdelivr.net/npm/lucide-react@0.294.0/dist/umd/lucide-react.min.js"></script>
+  
+  <!-- CRITICAL: Fallback stubs if CDNs fail - prevents app.js from crashing -->
+  <script>
+    // Create a stub icon component that renders nothing
+    function stubIcon() { return null; }
+    
+    // If lucideReact didn't load, create stub
+    if (typeof lucideReact === 'undefined') {
+      console.warn('lucide-react failed to load, using stubs');
+      window.lucideReact = {
+        Plus: stubIcon, X: stubIcon, TrendingUp: stubIcon, ChevronDown: stubIcon,
+        ChevronRight: stubIcon, ChevronLeft: stubIcon, Download: stubIcon, Upload: stubIcon,
+        DollarSign: stubIcon, PieChart: stubIcon, Receipt: stubIcon, Calendar: stubIcon,
+        Search: stubIcon, Check: stubIcon, Star: stubIcon, Maximize2: stubIcon,
+        Sparkles: stubIcon, Trophy: stubIcon, Clock: stubIcon, Target: stubIcon,
+        Archive: stubIcon, ArrowUp: stubIcon, Wallet: stubIcon, RotateCcw: stubIcon,
+        Briefcase: stubIcon, ListTodo: stubIcon, BarChart3: stubIcon, Settings: stubIcon,
+        Zap: stubIcon, Moon: stubIcon, Sun: stubIcon, Edit3: stubIcon, Printer: stubIcon
+      };
+    }
+    
+    // If Recharts didn't load, create stub
+    if (typeof Recharts === 'undefined') {
+      console.warn('Recharts failed to load, using stubs');
+      function stubChart() { return null; }
+      window.Recharts = {
+        PieChart: stubChart, Pie: stubChart, Cell: stubChart, ResponsiveContainer: stubChart,
+        Tooltip: stubChart, BarChart: stubChart, Bar: stubChart, XAxis: stubChart,
+        YAxis: stubChart, CartesianGrid: stubChart, Legend: stubChart, LineChart: stubChart,
+        Line: stubChart, AreaChart: stubChart, Area: stubChart
+      };
+    }
+  </script>
+  
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    #root { min-height: 100vh; }
+    .loading { display: flex; align-items: center; justify-content: center; min-height: 100vh; font-size: 24px; background: linear-gradient(135deg, #1A1625, #1E1B2E); color: white; }
+
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&family=Fredoka:wght@400;500;600;700&display=swap');
+
+  * {
+    font-family: 'Nunito', sans-serif;
+  }
+
+  :root {
+    --candy-pink: #FF6B9D;
+    --candy-purple: #C490E4;
+    --candy-blue: #6BB9F0;
+    --candy-mint: #5FCFB5;
+    --candy-yellow: #FFD93D;
+    --candy-orange: #FFB347;
+    --candy-coral: #FF8C7F;
+    --soft-white: #FEFCFF;
+    --soft-gray: #F7F5FA;
+    --medium-gray: #E8E4EE;
+    --text-dark: #2D2A3E;
+    --text-light: #6B6789;
+    
+    /* Light mode defaults */
+    --bg-primary: linear-gradient(135deg, #FFF5F8 0%, #F0F4FF 50%, #F5FFF8 100%);
+    --bg-card: #FFFFFF;
+    --bg-input: rgba(255, 255, 255, 0.8);
+    --bg-hover: rgba(0, 0, 0, 0.02);
+    --bg-tab: #F3F4F6;
+    --border-light: #E5E7EB;
+    --border-card: #F3F4F6;
+    --text-primary: #2D2A3E;
+    --text-secondary: #6B6789;
+    --text-muted: #9CA3AF;
+    --shadow-color: rgba(45, 42, 62, 0.1);
+  }
+
+  .dark-mode {
+    --candy-pink: #FF85B3;
+    --candy-purple: #D4A8F0;
+    --candy-blue: #7EC8F8;
+    --candy-mint: #6DDFC5;
+    --candy-yellow: #FFE066;
+    --candy-orange: #FFC266;
+    --candy-coral: #FFA299;
+    
+    --bg-primary: linear-gradient(135deg, #1A1625 0%, #1E1B2E 50%, #1A2025 100%);
+    --bg-card: #252233;
+    --bg-input: rgba(45, 40, 60, 0.8);
+    --bg-hover: rgba(255, 255, 255, 0.05);
+    --bg-tab: #2D2A3E;
+    --border-light: #3D3A4E;
+    --border-card: #3D3A4E;
+    --text-primary: #F0EDF5;
+    --text-secondary: #A8A3B8;
+    --text-muted: #6B6789;
+    --shadow-color: rgba(0, 0, 0, 0.3);
+  }
+
+  body {
+    background: var(--bg-primary);
+    min-height: 100vh;
+    /* Prevent overscroll bounce that causes the stopping issue */
+    overscroll-behavior: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* iOS Safari touch fixes - prevent button/tap issues */
+  button, [role="button"], .press-feedback, .btn-press {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+
+  /* Prevent text selection on interactive elements */
+  .candy-input, input, select, textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Ensure clickable areas respond immediately on iOS */
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    /* Smooth scrolling */
+    scroll-behavior: smooth;
+    overscroll-behavior: none;
+  }
+
+  /* Fix for iOS Safari scroll stopping issue */
+  html, body {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .app-container {
+    background: var(--bg-primary);
+    min-height: 100vh;
+    position: relative;
+    transition: background 0.3s ease;
+  }
+
+  .dark-mode .app-container {
+    background: linear-gradient(180deg, 
+      rgba(26, 22, 37, 0.98) 0%, 
+      rgba(30, 27, 46, 0.98) 50%, 
+      rgba(26, 32, 37, 0.98) 100%);
+  }
+
+  /* Simplified background - removed heavy animated pseudo-elements */
+
+  /* Bouncy button effect */
+  .btn-bounce {
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .btn-bounce:hover {
+    transform: translateY(-3px) scale(1.02);
+  }
+  .btn-bounce:active {
+    transform: translateY(1px) scale(0.98);
+    transition: all 0.1s ease;
+  }
+
+  /* Jelly wobble on click */
+  @keyframes jelly {
+    0% { transform: scale(1); }
+    25% { transform: scale(0.95, 1.05); }
+    50% { transform: scale(1.05, 0.95); }
+    75% { transform: scale(0.98, 1.02); }
+    100% { transform: scale(1); }
+  }
+  .jelly-click {
+    animation: jelly 0.4s ease;
+  }
+
+  /* Smooth fade in - only animate once */
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .fade-in-up {
+    animation: fadeInUp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+
+  /* Stagger children - animate only on initial mount, not re-renders */
+  .stagger-children > * {
+    animation: fadeInUp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+  .stagger-children > *:nth-child(1) { animation-delay: 0.05s; }
+  .stagger-children > *:nth-child(2) { animation-delay: 0.1s; }
+  .stagger-children > *:nth-child(3) { animation-delay: 0.15s; }
+  .stagger-children > *:nth-child(4) { animation-delay: 0.2s; }
+  .stagger-children > *:nth-child(5) { animation-delay: 0.25s; }
+  .stagger-children > *:nth-child(6) { animation-delay: 0.3s; }
+
+  /* Satisfying checkbox with enhanced animation */
+  @keyframes checkPop {
+    0% { transform: scale(0) rotate(-45deg); opacity: 0; }
+    50% { transform: scale(1.4) rotate(10deg); opacity: 1; }
+    70% { transform: scale(0.9) rotate(-5deg); }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+  .check-pop {
+    animation: checkPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* Checkbox container burst effect */
+  @keyframes checkboxBurst {
+    0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+    50% { box-shadow: 0 0 0 12px rgba(52, 211, 153, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+  }
+  .checkbox-burst {
+    animation: checkboxBurst 0.5s ease-out;
+  }
+
+  /* Sparkle particles around checkbox */
+  @keyframes sparkle1 {
+    0% { transform: translate(0, 0) scale(0); opacity: 1; }
+    100% { transform: translate(-15px, -15px) scale(1); opacity: 0; }
+  }
+  @keyframes sparkle2 {
+    0% { transform: translate(0, 0) scale(0); opacity: 1; }
+    100% { transform: translate(15px, -12px) scale(1); opacity: 0; }
+  }
+  @keyframes sparkle3 {
+    0% { transform: translate(0, 0) scale(0); opacity: 1; }
+    100% { transform: translate(12px, 15px) scale(1); opacity: 0; }
+  }
+  @keyframes sparkle4 {
+    0% { transform: translate(0, 0) scale(0); opacity: 1; }
+    100% { transform: translate(-12px, 12px) scale(1); opacity: 0; }
+  }
+  .checkbox-sparkles {
+    position: relative;
+  }
+  .checkbox-sparkles::before,
+  .checkbox-sparkles::after {
+    content: '\u2728';
+    position: absolute;
+    font-size: 10px;
+    pointer-events: none;
+  }
+  .checkbox-sparkles.sparkle-active::before {
+    animation: sparkle1 0.5s ease-out forwards;
+  }
+  .checkbox-sparkles.sparkle-active::after {
+    animation: sparkle2 0.5s ease-out 0.05s forwards;
+  }
+
+  /* iOS Safari touch scroll support */
+  .ios-scroll {
+    -webkit-overflow-scrolling: touch;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  
+  /* Modal scroll container */
+  .modal-scroll-container {
+    -webkit-overflow-scrolling: touch;
+    overflow-y: scroll;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+  }
+
+  /* Number pop */
+  @keyframes numberPop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+  }
+  .number-pop {
+    animation: numberPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* Shake animation */
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+  .shake {
+    animation: shake 0.4s ease;
+  }
+
+  /* Static glow effect (was animated) */
+  .glow-pulse {
+    box-shadow: 0 0 30px rgba(255, 107, 157, 0.4);
+  }
+
+  /* Static purple border glow (was animated) */
+  .purple-glow-border {
+    border: 1.5px solid rgba(168, 85, 247, 0.6);
+    box-shadow: 0 0 6px rgba(168, 85, 247, 0.3);
+  }
+
+  /* Goal progress bar - simplified (removed infinite shimmer/glow) */
+  @keyframes goalProgressFill {
+    from { 
+      width: 0%; 
+      opacity: 0.6;
+    }
+    to { 
+      opacity: 1;
+    }
+  }
+  .goal-progress-bar {
+    animation: goalProgressFill 1s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    background: linear-gradient(to right, #10B981, #14B8A6, #06B6D4);
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+  }
+  .goal-progress-bar-warning {
+    background: linear-gradient(to right, #F59E0B, #EAB308);
+    animation: goalProgressFill 1s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+  }
+  .goal-progress-bar-complete {
+    background: linear-gradient(to right, #8B5CF6, #EC4899, #F97316);
+    animation: goalProgressFill 1s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    box-shadow: 0 0 12px rgba(139, 92, 246, 0.6);
+  }
+
+  /* Goal slider track */
+  .goal-slider-track {
+    background: linear-gradient(to right, rgba(139, 92, 246, 0.2), rgba(236, 72, 153, 0.2));
+    border: 2px solid rgba(139, 92, 246, 0.3);
+  }
+  .goal-slider-thumb {
+    background: linear-gradient(135deg, #8B5CF6, #EC4899);
+    box-shadow: 0 2px 10px rgba(139, 92, 246, 0.4);
+    transition: transform 0.1s ease, box-shadow 0.2s ease;
+  }
+  .goal-slider-thumb:active {
+    transform: scale(1.1);
+    box-shadow: 0 4px 20px rgba(139, 92, 246, 0.6);
+  }
+
+  /* Fullscreen chart button - static glow (was animated) */
+  .fullscreen-btn {
+    box-shadow: 0 0 6px rgba(139, 92, 246, 0.5), 0 0 12px rgba(236, 72, 153, 0.25);
+    transition: all 0.2s ease;
+  }
+  .fullscreen-btn:hover {
+    transform: scale(1.15);
+    box-shadow: 0 0 12px rgba(139, 92, 246, 0.7), 0 0 20px rgba(236, 72, 153, 0.4);
+  }
+
+  /* Chart scroll animations */
+  @keyframes chartFadeSlideIn {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .chart-animate {
+    opacity: 0;
+  }
+  .chart-animate.visible {
+    animation: chartFadeSlideIn 0.6s ease-out forwards;
+  }
+  .chart-animate.visible:nth-child(2) { animation-delay: 0.1s; }
+  .chart-animate.visible:nth-child(3) { animation-delay: 0.2s; }
+
+  /* Paid indicator dot - static glow (was animated) */
+  .paid-indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10B981;
+    box-shadow: 0 0 6px rgba(16, 185, 129, 0.7), 0 0 10px rgba(16, 185, 129, 0.4);
+  }
+  
+  /* Pay date input glow when set to today - static (was animated) */
+  .pay-date-today-glow {
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.5), 0 0 14px rgba(16, 185, 129, 0.35);
+  }
+
+  /* Card hover lift - simplified for better scroll performance */
+  .card-lift {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  @media (hover: hover) {
+    .card-lift:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 15px 30px rgba(45, 42, 62, 0.12);
+    }
+  }
+
+  /* Responsive expense form grid */
+  .expense-grid {
+    display: grid;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  @media (min-width: 700px) {
+    .expense-grid {
+      grid-template-columns: 160px 1fr 180px;
+    }
+  }
+  @media (max-width: 699px) {
+    .expense-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Save pulse animation for download button */
+  @keyframes savePulse {
+    0% {
+      box-shadow: 0 0 0 0 rgba(95, 207, 181, 0.6);
+    }
+    50% {
+      box-shadow: 0 0 0 8px rgba(95, 207, 181, 0);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgba(95, 207, 181, 0);
+    }
+  }
+  .save-pulse {
+    animation: savePulse 1.5s ease-in-out;
+    border-color: #5FCFB5 !important;
+  }
+
+  /* Delete animation - shrink and fade */
+  @keyframes deleteSlide {
+    0% {
+      opacity: 1;
+      transform: scale(1) translateX(0);
+      max-height: 200px;
+    }
+    50% {
+      opacity: 0.5;
+      transform: scale(0.95) translateX(10px);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(0.9) translateX(30px);
+      max-height: 0;
+      padding: 0;
+      margin: 0;
+      border-width: 0;
+    }
+  }
+  .delete-animation {
+    animation: deleteSlide 0.4s ease-out forwards;
+    overflow: hidden;
+  }
+
+  /* Smooth expand/collapse for accordions */
+  .accordion-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.3s ease-out, opacity 0.3s ease-out;
+    opacity: 0;
+  }
+  .accordion-content.expanded {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  .accordion-content > div {
+    overflow: hidden;
+  }
+
+  /* Success flash on buttons */
+  @keyframes successFlash {
+    0% {
+      background: linear-gradient(to bottom right, #34D399, #10B981);
+      box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+    }
+    50% {
+      box-shadow: 0 0 0 12px rgba(52, 211, 153, 0);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+    }
+  }
+  .success-flash {
+    animation: successFlash 0.6s ease-out;
+  }
+  .success-flash::after {
+    content: '\u2713';
+    position: absolute;
+    animation: checkPop 0.3s ease-out;
+  }
+
+  /* Pull to refresh indicator */
+  @keyframes pullSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  
+  /* Pull to refresh wallet animation */
+  @keyframes walletBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+  @keyframes walletShake {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-10deg); }
+    75% { transform: rotate(10deg); }
+  }
+  @keyframes coinFall {
+    0% { transform: translateY(-10px) rotate(0deg); opacity: 0; }
+    20% { opacity: 1; }
+    100% { transform: translateY(15px) rotate(180deg); opacity: 0; }
+  }
+
+  /* Larger touch targets for mobile */
+  .touch-target {
+    min-width: 44px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .touch-target-sm {
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  /* Haptic feedback press states */
+  .press-feedback {
+    transition: transform 0.1s ease, opacity 0.1s ease;
+  }
+  .press-feedback:active {
+    transform: scale(0.95);
+    opacity: 0.8;
+  }
+
+  /* Swipe tab transitions */
+  .tab-content {
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+  }
+  .tab-content.slide-left-enter {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  .tab-content.slide-right-enter {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  .tab-content.slide-left-exit {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  .tab-content.slide-right-exit {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  .tab-content.active {
+    transform: translateX(0);
+    opacity: 1;
+  }
+
+  /* Undo toast animation */
+  @keyframes slideInUp {
+    from {
+      transform: translateY(100%);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+  @keyframes slideOutDown {
+    from {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    to {
+      transform: translateY(100%);
+      opacity: 0;
+    }
+  }
+  .undo-toast {
+    animation: slideInUp 0.3s ease forwards;
+  }
+  .undo-toast.hiding {
+    animation: slideOutDown 0.3s ease forwards;
+  }
+
+  /* Context menu animation */
+  @keyframes scaleIn {
+    from {
+      transform: scale(0.8);
+      opacity: 0;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+  .context-menu {
+    animation: scaleIn 0.15s ease forwards;
+  }
+
+  /* Button press effect with ripple */
+  .btn-press {
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-press::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.3);
+    transform: translate(-50%, -50%);
+    transition: width 0.3s ease, height 0.3s ease;
+  }
+  .btn-press:active::after {
+    width: 200%;
+    height: 200%;
+  }
+
+  /* Input styling classes */
+  .candy-input {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border-radius: 1rem;
+    outline: none;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.06);
+    transition: background-color 0.3s, color 0.3s;
+  }
+  .candy-input-light {
+    background: rgba(255,255,255,0.8);
+    color: #374151;
+  }
+  .candy-input-light::placeholder {
+    color: #9CA3AF;
+  }
+  .candy-input-dark {
+    background: #1E1B2E;
+    color: #F3F4F6;
+  }
+  .candy-input-dark::placeholder {
+    color: #6B7280;
+  }
+  .candy-date-wrapper-light {
+    background: rgba(255,255,255,0.8);
+    border: 2px solid #F3F4F6;
+  }
+  .candy-date-wrapper-dark {
+    background: linear-gradient(to right, rgba(139,92,246,0.2), rgba(236,72,153,0.2));
+    border: 2px solid rgba(139,92,246,0.3);
+  }
+
+  /* Tab slide indicator */
+  .tab-indicator {
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* Smooth input focus - simplified */
+  .input-candy {
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    border: 3px solid transparent;
+  }
+  .input-candy:focus {
+    border-color: var(--candy-pink);
+    box-shadow: 0 0 0 4px rgba(255, 107, 157, 0.15);
+  }
+
+  /* Floating labels */
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+
+  /* Progress bar fill */
+  @keyframes progressFill {
+    from { width: 0; }
+  }
+  .progress-fill {
+    animation: progressFill 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* Character bounce */
+  @keyframes characterBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-15px); }
+  }
+  .character-bounce {
+    animation: characterBounce 2s ease-in-out infinite;
+  }
+
+  /* Sparkle */
+  @keyframes sparkle {
+    0%, 100% { opacity: 0; transform: scale(0) rotate(0deg); }
+    50% { opacity: 1; transform: scale(1) rotate(180deg); }
+  }
+
+  /* Slide in from right */
+  @keyframes slideInRight {
+    from { opacity: 0; transform: translateX(30px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .slide-in-right {
+    animation: slideInRight 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* Achievement unlock */
+  @keyframes achievementUnlock {
+    0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+    50% { transform: scale(1.2) rotate(10deg); }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+  .achievement-unlock {
+    animation: achievementUnlock 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* Ripple effect */
+  @keyframes ripple {
+    to { transform: scale(4); opacity: 0; }
+  }
+
+  /* Blob shapes */
+  .blob-bg {
+    background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='%23FF6B9D20' d='M44.7,-76.4C58.8,-69.2,71.8,-59.1,79.6,-45.8C87.4,-32.6,90,-16.3,89.1,-0.5C88.2,15.3,83.8,30.5,75.6,43.3C67.4,56.1,55.4,66.4,41.8,74.1C28.2,81.8,14.1,86.9,-1,88.6C-16.1,90.3,-32.2,88.6,-45.6,81.2C-59,73.8,-69.7,60.7,-77.4,46.2C-85.1,31.7,-89.8,15.8,-89.8,0C-89.8,-15.9,-85.1,-31.7,-76.8,-44.9C-68.4,-58,-56.4,-68.4,-42.8,-75.9C-29.2,-83.4,-14.6,-88,0.5,-88.8C15.6,-89.7,30.7,-83.6,44.7,-76.4Z' transform='translate(100 100)' /%3E%3C/svg%3E");
+    background-size: cover;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--bg-tab);
+    border-radius: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, var(--candy-pink), var(--candy-purple));
+    border-radius: 10px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #E5598A, #A87FCA);
+  }
+
+  /* Dark mode toggle button */
+  .dark-mode-toggle {
+    transition: all 0.3s ease;
+  }
+  .dark-mode-toggle:hover {
+    transform: rotate(15deg);
+  }
+
+  /* Tooltip */
+  .tooltip-candy {
+    position: relative;
+  }
+  .tooltip-candy::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%) translateY(-5px);
+    background: var(--text-dark);
+    color: white;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s ease;
+  }
+  .tooltip-candy:hover::after {
+    opacity: 1;
+    transform: translateX(-50%) translateY(-10px);
+  }
+  </style>
+</head>
+<body>
+  <div id="root"><div class="loading">💰 Loading...</div></div>
+  <script src="app.js"></script>
+</body>
+</html>
